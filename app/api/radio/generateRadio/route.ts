@@ -5,8 +5,46 @@ import { prisma } from "@/lib/prisma";
 export const dynamic = "force-dynamic";
 
 export async function POST(request: Request) {
+  return handleGenerate(request);
+}
+
+export async function GET(request: Request) {
+  return handleGenerate(request);
+}
+
+async function handleGenerate(request: Request) {
   try {
-    const { password } = await request.json();
+    const url = new URL(request.url);
+    const replaceParam = url.searchParams.get("replace");
+    let isReplace =
+      replaceParam === "yes" || replaceParam === "true" || replaceParam === "1";
+
+    let password = url.searchParams.get("password");
+
+    if (!password && request.method === "POST") {
+      try {
+        const body = await request.json();
+        if (body) {
+          if (body.password) password = body.password;
+          if (body.replace !== undefined && !replaceParam) {
+            isReplace = body.replace === true || body.replace === "yes";
+          }
+        }
+      } catch {
+        // Body might not be JSON or empty
+      }
+    }
+
+    if (!password) {
+      const authHeader = request.headers.get("Authorization");
+      if (authHeader) {
+        password = authHeader.replace(/^Bearer\s+/i, "");
+      }
+    }
+
+    if (!password) {
+      password = request.headers.get("x-radio-password");
+    }
 
     if (password !== process.env.RADIO_PASSWORD) {
       return NextResponse.json(
@@ -15,16 +53,19 @@ export async function POST(request: Request) {
       );
     }
 
-    // Target date: 00:00:00 local tomorrow
+    // Target date: 00:00:00 local today (if replace=yes) or tomorrow (default)
     const now = Temporal.Now.zonedDateTimeISO();
-    const tomorrowLocal = now.toPlainDate().add({ days: 1 });
-    const tomorrowStart = tomorrowLocal.toZonedDateTime({
+    const targetLocal = isReplace
+      ? now.toPlainDate()
+      : now.toPlainDate().add({ days: 1 });
+
+    const targetStart = targetLocal.toZonedDateTime({
       timeZone: now.timeZoneId,
       plainTime: "00:00:00",
     });
 
     // Convert to standard Date for Prisma
-    const tomorrow = new Date(tomorrowStart.epochMilliseconds);
+    const targetDate = new Date(targetStart.epochMilliseconds);
 
     // Fetch active songs
     const activeSongs = await prisma.song.findMany({
@@ -73,8 +114,22 @@ export async function POST(request: Request) {
     }
 
     // Delete existing playlist for that date if any
+    const dayStart = new Date(targetDate);
+    dayStart.setHours(0, 0, 0, 0);
+    const dayEnd = new Date(dayStart.getTime() + 24 * 60 * 60 * 1000);
+
     await prisma.radioPlaylist.deleteMany({
-      where: { date: tomorrow },
+      where: {
+        OR: [
+          { date: targetDate },
+          {
+            date: {
+              gte: dayStart,
+              lt: dayEnd,
+            },
+          },
+        ],
+      },
     });
 
     const cutoff = new Date(
@@ -94,8 +149,8 @@ export async function POST(request: Request) {
     // Create new playlist
     const playlist = await prisma.radioPlaylist.create({
       data: {
-        date: tomorrow,
-        startTime: tomorrow,
+        date: targetDate,
+        startTime: targetDate,
         totalDuration,
         tracks: {
           create: tracksToCreate.map((track) => ({
@@ -117,10 +172,14 @@ export async function POST(request: Request) {
 
     return NextResponse.json({
       success: true,
-      message: `لیست پخش رادیو برای تاریخ ${tomorrow.toISOString()} ایجاد شد`,
+      message: isReplace
+        ? `لیست پخش رادیو برای تاریخ امروز ${targetDate.toISOString().split("T")[0]} مجدداً ایجاد و جایگزین شد`
+        : `لیست پخش رادیو برای تاریخ فردا ${targetDate.toISOString().split("T")[0]} ایجاد شد`,
       data: {
         id: playlist.id,
         date: playlist.date,
+        startTime: playlist.startTime,
+        isReplaced: isReplace,
         trackCount: playlist.tracks.length,
         totalDuration: playlist.totalDuration,
       },
