@@ -16,6 +16,7 @@ import { Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import PlayArtistButton from "@/components/PlayArtistButton";
 import { getAssetUrl } from "@/lib/utils";
+import SongSort from "@/components/SongSort";
 
 export async function generateMetadata({
   params,
@@ -66,10 +67,32 @@ export default async function ArtistDetailPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ page?: string }>;
+  searchParams: Promise<{ page?: string; sortBy?: string; sortOrder?: string }>;
 }) {
   const { id } = await params;
-  const { page } = await searchParams;
+  const { page, sortBy, sortOrder } = await searchParams;
+
+  const allowedSortFields = [
+    "index",
+    "createdAt",
+    "playCount",
+    "downloads",
+    "title",
+  ] as const;
+  const sortField =
+    typeof sortBy === "string" &&
+    allowedSortFields.includes(sortBy as (typeof allowedSortFields)[number])
+      ? sortBy
+      : "playCount";
+  const defaultDir = sortField === "index" ? "asc" : "desc";
+  let sortDir: "asc" | "desc" =
+    sortOrder === "asc" || sortOrder === "desc" ? sortOrder : defaultDir;
+
+  if (sortField === "title") {
+    sortDir = sortDir === "asc" ? "desc" : "asc";
+  }
+
+  const songOrderBy = { [sortField]: sortDir };
   const decodedId = decodeURIComponent(id);
   const currentPage = Number(page) || 1;
   const pageSize = 20;
@@ -83,7 +106,7 @@ export default async function ArtistDetailPage({
       },
       songs: {
         where: { isActive: true },
-        orderBy: { index: "asc" },
+          orderBy: songOrderBy,
         skip: (currentPage - 1) * pageSize,
         take: pageSize,
       },
@@ -102,7 +125,7 @@ export default async function ArtistDetailPage({
         },
         songs: {
           where: { isActive: true },
-          orderBy: { index: "asc" },
+            orderBy: songOrderBy,
           skip: (currentPage - 1) * pageSize,
           take: pageSize,
         },
@@ -135,6 +158,7 @@ export default async function ArtistDetailPage({
     artist: artist!.name,
     album: song.albumName,
     playCount: song.playCount,
+    downloads: song.downloads,
     albumId: song.albumId,
     year: song.year.toString(),
     slug: song.slug,
@@ -315,6 +339,13 @@ export default async function ArtistDetailPage({
         {/* Songs Section */}
         <section className="w-full">
           <SectionHeader title="آهنگ های برتر" color="bg-purple-500" />
+          {songs.length > 0 && (
+            <div className="mb-4">
+              <Suspense>
+                <SongSort defaultSortBy="playCount" includeIndexOption />
+              </Suspense>
+            </div>
+          )}
           {songs.length > 0 ? (
             <div className="glass rounded-3xl p-1 md:p-8 border border-white/5 w-full">
               <SongList songs={songs} showArtist={false} />

@@ -16,7 +16,7 @@ import PlayAsRadioButton from "@/components/PlayAsRadioButton";
 import { usePlayerStore } from "@/hooks/usePlayerStore";
 import { SortDropdown, SortOption } from "@/components/SortDropdown";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Clock, PlayCircle, ArrowDownAZ, Calendar } from "lucide-react";
+import { Clock, PlayCircle, ArrowDownAZ, Calendar, Download } from "lucide-react";
 
 type Props = {
   playlist: Playlist & { doesUserOwnsPlaylist: boolean };
@@ -74,13 +74,18 @@ export default function PlaylistClient({
       icon: <PlayCircle className="w-4 h-4" />,
     },
     {
+      label: "بیشترین دانلود",
+      value: "downloads",
+      icon: <Download className="w-4 h-4" />,
+    },
+    {
       label: "نام (الفبا)",
       value: "title",
       icon: <ArrowDownAZ className="w-4 h-4" />,
     },
   ];
 
-  const sortBy = searchParams.get("sortBy") || "addedAt";
+  const sortBy = searchParams.get("sortBy") || "playCount";
 
   const fetchAllSongs = useCallback(async (): Promise<Song[] | null> => {
     try {

@@ -13,7 +13,7 @@ import {
   getBadgeColumns,
 } from "@/components/columns";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Clock, ArrowDownAZ, PlayCircle } from "lucide-react";
+import { Clock, ArrowDownAZ, PlayCircle, Download } from "lucide-react";
 import { SortOption } from "@/components/SortDropdown";
 
 type TableType =
@@ -79,7 +79,7 @@ export default function AdminTable({
   };
 
   const searchValue = searchParams.get("q") || "";
-  const sortBy = searchParams.get("sortBy") || "createdAt";
+  const sortBy = searchParams.get("sortBy") || (type === "songs" ? "playCount" : "createdAt");
   const sortOrder = searchParams.get("sortOrder") || "desc";
 
   let columns;
@@ -134,6 +134,7 @@ export default function AdminTable({
   if (type === "songs") {
     sortOptions.push(
       { label: "بیشترین پخش", value: "playCount", icon: <PlayCircle className="w-4 h-4" /> },
+      { label: "بیشترین دانلود", value: "downloads", icon: <Download className="w-4 h-4" /> },
       { label: "نام (الفبا)", value: "title", icon: <ArrowDownAZ className="w-4 h-4" /> }
     );
   } else if (type === "albums" || type === "artists" || type === "playlists") {

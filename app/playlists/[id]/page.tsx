@@ -56,7 +56,7 @@ export default async function PlaylistDetailPage({
   const { id } = await params;
   const { page, sortBy, sortOrder } = await searchParams;
   const currentPage = Number(page) || 1;
-  const sortField = typeof sortBy === "string" ? sortBy : "addedAt";
+  const sortField = typeof sortBy === "string" ? sortBy : "playCount";
   let sortDir = (typeof sortOrder === "string" ? sortOrder : "desc") as
     | "asc"
     | "desc";

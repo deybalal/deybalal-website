@@ -50,7 +50,7 @@ export default async function Page({
 
   const { page, sortBy, sortOrder } = await searchParams;
   const currentPage = Number(page) || 1;
-  const sortField = typeof sortBy === "string" ? sortBy : "addedAt";
+  const sortField = typeof sortBy === "string" ? sortBy : "playCount";
   const sortDir = (typeof sortOrder === "string" ? sortOrder : "desc") as
     | "asc"
     | "desc";

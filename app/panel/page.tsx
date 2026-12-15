@@ -24,7 +24,7 @@ export default async function PanelPage({
   const userRole = (session?.user as { role?: string })?.role;
   const params = await searchParams;
   const q = typeof params.q === "string" ? params.q : undefined;
-  const sortBy = typeof params.sortBy === "string" ? params.sortBy : "createdAt";
+  const sortBy = typeof params.sortBy === "string" ? params.sortBy : "playCount";
   const sortOrder = (typeof params.sortOrder === "string" ? params.sortOrder : "desc") as "asc" | "desc";
 
   const page = Number(params.page) || 1;
